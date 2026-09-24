@@ -1,0 +1,5 @@
+*.exe
+*.o
+*.obj
+/table1.csv
+/table2.csv
