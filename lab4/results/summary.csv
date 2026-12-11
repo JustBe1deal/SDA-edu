@@ -1,0 +1,7 @@
+graph,representation,vertices,edges,bytes,seconds_per_run,runs
+complete,matrix,900,404550,3240040,0.002898551,69
+complete,list,900,404550,12586552,0.015769231,13
+grid_unit,matrix,900,1740,3240040,0.000402414,497
+grid_unit,list,900,1740,52792,0.000020145,9928
+grid_random,matrix,900,1740,3240040,0.000404040,495
+grid_random,list,900,1740,52792,0.000020352,9827
