@@ -1,17 +1,3 @@
-/*
- * Обычное (несбалансированное) бинарное дерево поиска (BST).
- *
- * В отличие от rbtree.c здесь нет цвета узлов и нет никакой
- * балансировки: как элементы вставили, такая форма у дерева и
- * получится. Для случайных ключей дерево получается "почти
- * сбалансированным" (высота ~ O(log n)), а если вставлять ключи
- * по возрастанию -- дерево вырождается в связный список (высота
- * O(n)). Это и есть тот самый "худший случай" из лабораторной.
- *
- * Интерфейс специально идентичен rbtree.h, чтобы одинаковым кодом
- * замерять время для обоих деревьев.
- */
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -38,9 +24,6 @@ static struct bstree *new_node(int key, char *value)
     return n;
 }
 
-/* Вставка -- обычный спуск по правилу BST:
- * ключ меньше -- налево, ключ больше -- направо, ключ равен -- на
- * это место (обновляем значение). Никакой балансировки нет. */
 struct bstree *bstree_add(struct bstree *root, int key, char *value)
 {
     struct bstree *parent = NULL;
@@ -62,7 +45,7 @@ struct bstree *bstree_add(struct bstree *root, int key, char *value)
 
     z = new_node(key, value);
     if (!parent)
-        return z;               /* дерево было пустым */
+        return z;
     else if (key < parent->key)
         parent->left = z;
     else
@@ -96,38 +79,19 @@ struct bstree *bstree_max(struct bstree *root)
     return root;
 }
 
-/*
- * Удаление узла с ключом key. Классические три случая учебника:
- *   1. нет детей          -- просто убираем узел;
- *   2. один ребенок       -- ребенок занимает место узла;
- *   3. два ребенка        -- ищем преемника (минимум правого
- *                             поддерева), переносим его ключ/значение
- *                             на место удаляемого узла, а сам
- *                             преемник (у него не более одного,
- *                             правого, ребенка) удаляем по случаю 1/2.
- *
- * Указателей на родителя в узле нет, поэтому при спуске вручную
- * запоминаем родителя в переменной parent, чтобы потом перелинковать
- * его left/right.
- */
 struct bstree *bstree_delete(struct bstree *root, int key)
 {
     struct bstree *parent = NULL;
     struct bstree *node = root;
     struct bstree *child;
 
-    /* 1. Ищем удаляемый узел, попутно запоминая его родителя. */
     while (node && node->key != key) {
         parent = node;
         node = (key < node->key) ? node->left : node->right;
     }
     if (!node)
-        return root; /* ключа нет -- удалять нечего */
+        return root;
 
-    /* 2. Если у узла два ребенка -- сводим задачу к удалению узла
-     *    максимум с одним ребенком: находим преемника (min правого
-     *    поддерева) и подменяем ключ/значение, а "настоящее" удаление
-     *    будем делать для преемника. */
     if (node->left && node->right) {
         struct bstree *succ_parent = node;
         struct bstree *succ = node->right;
@@ -142,18 +106,16 @@ struct bstree *bstree_delete(struct bstree *root, int key)
         node->value = succ->value ? strdup(succ->value) : NULL;
 
         free(succ->value);
-        succ->value = NULL; /* чтобы не освободить дважды ниже */
+        succ->value = NULL; /* Строка теперь принадлежит node. */
 
         parent = succ_parent;
-        node = succ; /* теперь удаляем узел succ, у него нет левого ребенка */
+        node = succ;
     }
 
-    /* 3. У node теперь не более одного ребенка -- подвешиваем этого
-     *    единственного ребенка (или NULL) на место node в родителе. */
     child = node->left ? node->left : node->right;
 
     if (!parent)
-        root = child;                      /* удаляли корень */
+        root = child;
     else if (parent->left == node)
         parent->left = child;
     else
@@ -165,12 +127,7 @@ struct bstree *bstree_delete(struct bstree *root, int key)
     return root;
 }
 
-/*
- * Освобождение сделано нерекурсивным: в худшем случае (вставка по
- * возрастанию) bstree вырождается в цепочку из n узлов, и рекурсивный
- * обход такой глубины переполнил бы стек уже на n порядка нескольких
- * десятков тысяч. Явный стек в куче не ограничен размером стека потока.
- */
+/* В вырожденном дереве рекурсивный обход может переполнить стек. */
 void bstree_free(struct bstree *root)
 {
     size_t cap = 64, top = 0;
@@ -253,7 +210,6 @@ int main(void)
     bstree_print_dfs(root, 0);
     bstree_free(root);
 
-    /* Демонстрация худшего случая: вставка по возрастанию. */
     root = NULL;
     for (i = 1; i <= 8; i++)
         root = bstree_add(root, (int)i, NULL);

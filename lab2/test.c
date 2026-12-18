@@ -13,11 +13,11 @@ int main(void)
     struct rtree *r = rtree_create();
     assert(r);
     assert(rtree_insert(r, "foobar", 1));
-    assert(rtree_insert(r, "foo", 2));       /* новый ключ — префикс */
-    assert(rtree_insert(r, "food", 3));      /* расхождение внутри ребра */
+    assert(rtree_insert(r, "foo", 2));
+    assert(rtree_insert(r, "food", 3));
     assert(rtree_insert(r, "fo", 4));
     assert(rtree_insert(r, "", 5));
-    assert(rtree_insert(r, "foo", 6));       /* обновление */
+    assert(rtree_insert(r, "foo", 6));
     check(r, "foobar", 1); check(r, "foo", 6); check(r, "food", 3); check(r, "fo", 4); check(r, "", 5);
     assert(!rtree_lookup(r, "f")); assert(!rtree_lookup(r, "foob")); assert(!rtree_lookup(r, "fool"));
     rtree_delete(r, "foo"); assert(!rtree_lookup(r, "foo")); check(r, "foobar", 1); check(r, "food", 3);

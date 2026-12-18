@@ -24,7 +24,6 @@ static void singleton(struct fibheap *node)
     node->right = node;
 }
 
-/* После отсоединения node представляет собой самостоятельное кольцо. */
 static void remove_ring(struct fibheap *node)
 {
     node->left->right = node->right;
@@ -193,7 +192,6 @@ struct fibheap *fibheap_extractmin(struct fibheap *heap)
     return heap ? remove_root(heap) : NULL;
 }
 
-/* Переносим ребёнка в кольцо корней и исправляем степень родителя. */
 static struct fibheap *cut(struct fibheap *heap, struct fibheap *node,
                            struct fibheap *parent)
 {
@@ -241,7 +239,6 @@ struct fibheap *fibheap_decrease_key(struct fibheap *heap, struct fibheap *node,
     return node->key < heap->key ? node : heap;
 }
 
-/* Итеративный обход кольцевых списков через указатели на родителей. */
 static struct fibheap *find_key(struct fibheap *root, int key)
 {
     struct fibheap *node = root;

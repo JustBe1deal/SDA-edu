@@ -94,7 +94,6 @@ static void test_grid(GraphKind kind) {
     graph_free(graph);
 }
 
-/* Fixed seed makes failures reproducible across runs and C libraries. */
 static unsigned int random_state = 123456789u;
 static unsigned int next_random(void) {
     random_state = random_state * 1664525u + 1013904223u;

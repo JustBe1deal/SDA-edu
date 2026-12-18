@@ -130,7 +130,7 @@ int main(int argc, char **argv)
     bool all = argv[1][0] == '2';
     size_t samples = all ? 1 : SAMPLES;
     generate_keys();
-    (void)seconds(); /* Инициализируем таймер до первого замера. */
+    (void)seconds();
 
     puts("elements,minheap_extractmin_seconds,fibheap_extractmin_seconds,"
          "minheap_decrease_key_seconds,fibheap_decrease_key_seconds");
@@ -138,7 +138,7 @@ int main(int argc, char **argv)
         double totals[4] = {0};
         for (size_t sample = 0; sample < samples; ++sample) {
             double elapsed[4];
-            /* У каждой операции своя свежая куча с теми же ключами. */
+
             if (!measure_binary(n, all, false, &elapsed[0])
                 || !measure_fibonacci(n, all, false, &elapsed[1])
                 || !measure_binary(n, all, true, &elapsed[2])

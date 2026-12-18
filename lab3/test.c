@@ -103,7 +103,6 @@ static void test_fibonacci_cascade(void)
     assert(!heap);
 }
 
-/* Независимый эталон хранит ключи в обычном массиве без свойств кучи. */
 enum { CAPACITY = 512, ABSENT_KEY = 64 };
 
 struct entry {

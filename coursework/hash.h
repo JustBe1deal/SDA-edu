@@ -20,9 +20,6 @@ typedef struct {
     Level *levels;
 } Fks;
 
-/* Для bucket требуются допустимый ключ и ненулевое m.
-   Перед build таблица должна быть обнулена или освобождена.
-   Результат build: 1 при успехе, 0 при ошибке. */
 size_t bucket(Params h, int key, size_t m);
 int chain_build(Chain *t, const int *keys, size_t n, uint64_t seed);
 int chain_has(const Chain *t, int key);

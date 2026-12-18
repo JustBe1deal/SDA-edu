@@ -9,4 +9,4 @@ struct bstree *bstree_max(struct bstree *root);
 void bstree_free(struct bstree *root);
 void bstree_print_dfs(struct bstree *root, int level);
 
-#endif /* BSTREE_H */
+#endif

@@ -24,7 +24,6 @@ static struct rtree *new_node(const char *s, size_t n, int terminal, uint32_t va
 
 struct rtree *rtree_create(void) { return new_node("", 0, 0, 0); }
 
-/* Общая часть двух строк определяет место разветвления. */
 static size_t common_prefix(const char *a, const char *b)
 {
     size_t n = 0;
@@ -92,14 +91,12 @@ struct rtree *rtree_lookup(struct rtree *root, const char *key)
         for (child = node->child; child && child->label[0] != *key; child = child->next) {}
         if (!child) return NULL;
         n = strlen(child->label);
-        /* strncmp безопасно останавливается на нулевом байте ключа. */
         if (strncmp(child->label, key, n) != 0) return NULL;
         key += n; node = child;
     }
     return node->terminal ? node : NULL;
 }
 
-/* Удаление снизу вверх: убираем пустые листья и склеиваем одиночные рёбра. */
 static int delete_from(struct rtree *node, const char *key)
 {
     struct rtree **link, *child;

@@ -11,8 +11,6 @@ size_t bucket(Params h, int key, size_t m) {
     return (((uint64_t)h.a * (uint32_t)key + h.b) % PRIME) % m;
 }
 
-/* SplitMix64. Отбрасываем начало диапазона, чтобы число оставшихся
-   значений было кратно bound и остатки встречались одинаково часто. */
 static uint32_t draw(uint64_t *state, uint32_t bound) {
     uint64_t x, threshold = (UINT64_C(0) - bound) % bound;
     do {
@@ -83,8 +81,6 @@ void fks_free(Fks *t) {
     *t = (Fks){0};
 }
 
-/* Цепочка задаёт все ключи одной корзины. При коллизии пробуем
-   другую функцию только для этой корзины. */
 static int fill_level(Level *level, const Chain *groups, int head,
                       uint64_t *seed, size_t *tries) {
     if (!level->size) return 1;
@@ -115,7 +111,6 @@ int fks_build(Fks *t, const int *keys, size_t n, uint64_t seed) {
     Chain groups = {0};
     for (;;) {
         ++t->first_tries;
-        /* Построение цепочек одновременно проверяет уникальность ключей. */
         t->h = parameters(&seed);
         if (!group_keys(&groups, keys, n, t->h)) goto fail;
         uint64_t sum = 0;
@@ -146,6 +141,5 @@ fail:
 int fks_has(const Fks *t, int key) {
     if (!t->n || !valid(key)) return 0;
     const Level *level = &t->levels[bucket(t->h, key, t->n)];
-    /* Посторонний ключ тоже может попасть в занятую ячейку. */
     return level->size && level->slots[bucket(level->h, key, level->size)] == key;
 }

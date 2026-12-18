@@ -45,7 +45,7 @@ int main(void)
             if (!rtree_insert(root, words[i], (uint32_t)i)) {
                 fprintf(stderr, "Insert failed at %d\n", i); rtree_free(root); free(words); free(queries); return 1;
             }
-        /* Выбор случайных существующих ключей происходит до запуска таймера. */
+
         for (i = 0; i < QUERIES; ++i) queries[i] = rnd() % (unsigned)n;
         start = seconds();
         for (i = 0; i < QUERIES; ++i) {

@@ -9,4 +9,4 @@ struct rbtree *rbtree_max(struct rbtree *root);
 void rbtree_free(struct rbtree *root);
 void rbtree_print_dfs(struct rbtree *root, int level);
 
-#endif /* RBTREE_H */
+#endif

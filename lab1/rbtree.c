@@ -1,21 +1,3 @@
-/*
- * Красно-черное дерево (Red-Black Tree).
- *
- * Инварианты дерева (то, что мы обязаны сохранять после каждой вставки
- * и удаления):
- *   1. Каждый узел либо КРАСНЫЙ, либо ЧЕРНЫЙ.
- *   2. Корень всегда ЧЕРНЫЙ.
- *   3. "Пустые" листья (NULL-указатели) считаются ЧЕРНЫМИ.
- *   4. У красного узла оба потомка черные (нет двух красных подряд).
- *   5. От данного узла до любого листа в его поддереве проходит
- *      одинаковое число черных узлов (black-height).
- *
- * Из инварианта 5 (в паре с инвариантом 4, который запрещает длинные
- * "красные цепочки") следует, что высота дерева не превышает
- * 2*log2(n+1) -- то есть дерево гарантированно сбалансировано,
- * и все операции работают за O(log n).
- */
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -33,8 +15,7 @@ struct rbtree {
 
 #include "rbtree.h"
 
-/* NULL трактуем как черный лист -- удобно, чтобы не заводить
- * отдельный sentinel-узел и не усложнять код указателями на него. */
+/* NULL считается чёрным листом. */
 static int is_red(struct rbtree *n)
 {
     return n != NULL && n->color == RB_RED;
@@ -56,19 +37,6 @@ static struct rbtree *new_node(int key, char *value, rbcolor color,
     return n;
 }
 
-/*
- * Левый малый поворот вокруг x:
- *
- *      x                 y
- *     / \               / \
- *    a   y     -->     x   c
- *       / \           / \
- *      b   c         a   b
- *
- * Ключевое свойство BST (a < x < b < y < c) сохраняется, меняется
- * только "форма" дерева -- это и используется, чтобы после вставки
- * или удаления вернуть дереву сбалансированный вид.
- */
 static void rotate_left(struct rbtree **root, struct rbtree *x)
 {
     struct rbtree *y = x->right;
@@ -89,7 +57,6 @@ static void rotate_left(struct rbtree **root, struct rbtree *x)
     x->parent = y;
 }
 
-/* Зеркальный вариант rotate_left. */
 static void rotate_right(struct rbtree **root, struct rbtree *x)
 {
     struct rbtree *y = x->left;
@@ -110,53 +77,30 @@ static void rotate_right(struct rbtree **root, struct rbtree *x)
     x->parent = y;
 }
 
-/* ------------------------------------------------------------------ */
-/* Добавление                                                         */
-/* ------------------------------------------------------------------ */
-
-/*
- * После обычной BST-вставки новый узел красим в КРАСНЫЙ (это не меняет
- * black-height ни для одного пути -- инвариант 5 не ломается) и чиним
- * единственную проблему, которая могла возникнуть: два красных узла
- * подряд (нарушение инварианта 4), если родитель тоже красный.
- *
- * z -- вставленный узел, всегда красный. Поднимаемся вверх, пока
- * родитель z красный.
- */
 static void insert_fixup(struct rbtree **root, struct rbtree *z)
 {
     while (is_red(z->parent)) {
-        struct rbtree *g = z->parent->parent; /* дед z, всегда существует,
-                                                  т.к. родитель красный,
-                                                  а корень всегда черный */
+        struct rbtree *g = z->parent->parent;
         if (z->parent == g->left) {
-            struct rbtree *u = g->right; /* дядя */
+            struct rbtree *u = g->right;
 
             if (is_red(u)) {
-                /* Случай 1: дядя красный.
-                 * Перекрашиваем родителя и дядю в черный, деда -- в
-                 * красный, и продолжаем проверку уже от деда: проблема
-                 * "переехала" на два уровня вверх. */
+                /* Красный дядя позволяет обойтись перекраской на этом уровне. */
                 z->parent->color = RB_BLACK;
                 u->color = RB_BLACK;
                 g->color = RB_RED;
                 z = g;
             } else {
                 if (z == z->parent->right) {
-                    /* Случай 2: z -- правый потомок, дядя черный.
-                     * Поворотом влево сводим к случаю 3. */
                     z = z->parent;
                     rotate_left(root, z);
                 }
-                /* Случай 3: z -- левый потомок, дядя черный.
-                 * Один поворот вправо вокруг деда восстанавливает все
-                 * инварианты. */
+
                 z->parent->color = RB_BLACK;
                 g->color = RB_RED;
                 rotate_right(root, g);
             }
         } else {
-            /* Полностью симметричные случаи для правой ветки. */
             struct rbtree *u = g->left;
 
             if (is_red(u)) {
@@ -175,7 +119,7 @@ static void insert_fixup(struct rbtree **root, struct rbtree *z)
             }
         }
     }
-    (*root)->color = RB_BLACK; /* инвариант 2 */
+    (*root)->color = RB_BLACK;
 }
 
 struct rbtree *rbtree_add(struct rbtree *root, int key, char *value)
@@ -184,11 +128,9 @@ struct rbtree *rbtree_add(struct rbtree *root, int key, char *value)
     struct rbtree *cur = root;
     struct rbtree *z;
 
-    /* Обычный поиск места вставки, как в BST. */
     while (cur) {
         parent = cur;
         if (key == cur->key) {
-            /* Ключ уже есть -- просто обновляем значение. */
             free(cur->value);
             cur->value = value ? strdup(value) : NULL;
             return root;
@@ -210,12 +152,6 @@ struct rbtree *rbtree_add(struct rbtree *root, int key, char *value)
     insert_fixup(&root, z);
     return root;
 }
-
-/* ------------------------------------------------------------------ */
-/* Поиск, минимум, максимум -- как в обычном BST, балансировка         */
-/* красно-черного дерева тут вообще не используется, только строгая    */
-/* гарантия его высоты O(log n) делает эти операции быстрыми.          */
-/* ------------------------------------------------------------------ */
 
 struct rbtree *rbtree_lookup(struct rbtree *root, int key)
 {
@@ -242,12 +178,6 @@ struct rbtree *rbtree_max(struct rbtree *root)
     return root;
 }
 
-/* ------------------------------------------------------------------ */
-/* Удаление                                                            */
-/* ------------------------------------------------------------------ */
-
-/* Заменяет поддерево с корнем u на поддерево с корнем v в родителе u.
- * v может быть NULL. */
 static void transplant(struct rbtree **root, struct rbtree *u,
                         struct rbtree *v)
 {
@@ -262,27 +192,16 @@ static void transplant(struct rbtree **root, struct rbtree *u,
         v->parent = u->parent;
 }
 
-/*
- * Чиним дерево после удаления черного узла: x -- узел, который занял
- * место удаленного (может быть NULL -- "черный NULL-лист"), поэтому
- * его родителя передаем отдельным параметром x_parent (у NULL нет
- * своего ->parent).
- *
- * Идея: x несет "лишний" черный цвет (double black), из-за которого
- * все пути через x на один черный узел короче путей через брата x.
- * Мы либо сдвигаем эту лишнюю черноту вверх по дереву, либо поворотами
- * и перекраской устраняем ее за один шаг.
- */
+/* После удаления чёрного узла путям через x не хватает одного чёрного узла.
+   Родителя передаём отдельно, поскольку x может быть NULL. */
 static void delete_fixup(struct rbtree **root, struct rbtree *x,
                           struct rbtree *x_parent)
 {
     while (x != *root && !is_red(x)) {
         if (x == x_parent->left) {
-            struct rbtree *w = x_parent->right; /* брат x */
+            struct rbtree *w = x_parent->right;
 
             if (is_red(w)) {
-                /* Случай 1: брат красный -- перекрашиваем и поворачиваем,
-                 * чтобы свести к одному из случаев 2-4, где брат черный. */
                 w->color = RB_BLACK;
                 x_parent->color = RB_RED;
                 rotate_left(root, x_parent);
@@ -290,25 +209,20 @@ static void delete_fixup(struct rbtree **root, struct rbtree *x,
             }
 
             if (!is_red(w->left) && !is_red(w->right)) {
-                /* Случай 2: брат черный, оба его потомка черные.
-                 * Забираем один черный уровень у брата (красим его в
-                 * красный) и переносим "лишнюю черноту" на родителя. */
+                /* Переносим дефицит чёрного цвета на уровень выше. */
                 w->color = RB_RED;
                 x = x_parent;
                 x_parent = x->parent;
             } else {
                 if (!is_red(w->right)) {
-                    /* Случай 3: у брата красный только левый потомок.
-                     * Поворотом сводим к случаю 4. */
+                    /* Поворот делает дальнего потомка брата красным. */
                     if (w->left)
                         w->left->color = RB_BLACK;
                     w->color = RB_RED;
                     rotate_right(root, w);
                     w = x_parent->right;
                 }
-                /* Случай 4: у брата красный правый потомок.
-                 * Один поворот вокруг родителя убирает лишнюю черноту
-                 * полностью -- цикл завершится. */
+
                 w->color = x_parent->color;
                 x_parent->color = RB_BLACK;
                 if (w->right)
@@ -318,7 +232,6 @@ static void delete_fixup(struct rbtree **root, struct rbtree *x,
                 x_parent = NULL;
             }
         } else {
-            /* Симметричные случаи для правой ветки. */
             struct rbtree *w = x_parent->left;
 
             if (is_red(w)) {
@@ -351,9 +264,7 @@ static void delete_fixup(struct rbtree **root, struct rbtree *x,
         }
     }
     if (x)
-        x->color = RB_BLACK; /* убираем лишнюю черноту / чиним случай,
-                                 когда x стал красным -- просто красим
-                                 его в черный, что компенсирует нехватку */
+        x->color = RB_BLACK;
 }
 
 struct rbtree *rbtree_delete(struct rbtree *root, int key)
@@ -363,25 +274,20 @@ struct rbtree *rbtree_delete(struct rbtree *root, int key)
     rbcolor y_original_color;
 
     if (!z)
-        return root; /* ключа нет -- удалять нечего */
+        return root;
 
     y = z;
     y_original_color = y->color;
 
     if (!z->left) {
-        /* Нет левого потомка: просто "поднимаем" правое поддерево. */
         x = z->right;
         x_parent = z->parent;
         transplant(&root, z, z->right);
     } else if (!z->right) {
-        /* Нет правого потомка: аналогично поднимаем левое. */
         x = z->left;
         x_parent = z->parent;
         transplant(&root, z, z->left);
     } else {
-        /* Оба потомка есть: находим преемника y (минимум правого
-         * поддерева -- у него точно нет левого потомка) и ставим его
-         * на место z, физически удаляя фактически y. */
         y = rbtree_min(z->right);
         y_original_color = y->color;
         x = y->right;
@@ -404,9 +310,6 @@ struct rbtree *rbtree_delete(struct rbtree *root, int key)
     free(z->value);
     free(z);
 
-    /* Если физически удаленный узел (y) был черным, black-height для
-     * части путей уменьшился -- нужна балансировка. Если он был
-     * красным, ни один инвариант не нарушен, фиксап не требуется. */
     if (y_original_color == RB_BLACK)
         delete_fixup(&root, x, x_parent);
 
@@ -423,10 +326,6 @@ void rbtree_free(struct rbtree *root)
     free(root);
 }
 
-/* Печатает дерево "на боку": корень слева, у детей отступ больше.
- * Обходим сначала правое поддерево, потом текущий узел, потом левое --
- * так при повороте текста на 90 градусов получается привычная картинка
- * дерева, растущего вниз. */
 void rbtree_print_dfs(struct rbtree *root, int level)
 {
     int i;
@@ -443,10 +342,6 @@ void rbtree_print_dfs(struct rbtree *root, int level)
 
     rbtree_print_dfs(root->left, level + 1);
 }
-
-/* ------------------------------------------------------------------ */
-/* Небольшая демонстрация работы                                       */
-/* ------------------------------------------------------------------ */
 
 #ifdef RBTREE_MAIN
 int main(void)

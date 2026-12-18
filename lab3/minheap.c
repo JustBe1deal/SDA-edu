@@ -4,13 +4,11 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* Каждая запись владеет копией строки; NULL также допустим. */
 struct entry {
     int key;
     char *value;
 };
 
-/* Компактное представление полного двоичного дерева в массиве. */
 struct minheap {
     struct entry *entries;
     size_t size;

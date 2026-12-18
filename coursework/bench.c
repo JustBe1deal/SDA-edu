@@ -51,7 +51,7 @@ int main(void) {
             Fks fks = {0};
             double start;
             size_t max = 0;
-            // Повторяемый порядок вставок и запросов для обеих таблиц.
+
             state = 12345 + run;
             for (i = 0; i < n; ++i)
                 keys[i] = (int)(2 * i);
@@ -61,8 +61,6 @@ int main(void) {
                 keys[i - 1] = keys[j];
                 keys[j] = tmp;
             }
-            // Чётные ключи есть в таблице, соседние нечётные гарантированно
-            // отсутствуют.
             for (i = 0; i < QUERIES; ++i) {
                 hits[i] = keys[random32() % n];
                 misses[i] = hits[i] + 1;
